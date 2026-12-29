@@ -1,5 +1,7 @@
+import { describeError } from '../lib/db-errors'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { validateEntry, validateFile } from '../lib/validation'
 import { db } from '../lib/supabase'
 
 export const CertificateForm = () => {
@@ -48,9 +50,22 @@ export const CertificateForm = () => {
     }
   }
 
+  useEffect(() => {
+    if (imagePreview.url?.startsWith('blob:')) {
+      return () => URL.revokeObjectURL(imagePreview.url)
+    }
+  }, [imagePreview])
+
   const handleImageChange = (e) => {
     const file = e.target.files[0]
     if (file) {
+      try {
+        validateFile(file)
+      } catch (error) {
+        e.target.value = ''
+        alert(error.message)
+        return
+      }
       setImageFile(file)
       const isVideo = file.type.startsWith('video/')
       const isPdf = file.type === 'application/pdf'
@@ -61,14 +76,18 @@ export const CertificateForm = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (loading) return
     setLoading(true)
+    let uploaded
 
     try {
+      validateEntry(formData, imageFile)
       let imageUrl = formData.image_url
 
       // Upload new image if selected
       if (imageFile) {
-        imageUrl = await db.storage.upload(imageFile, 'certificates')
+        uploaded = await db.storage.upload(imageFile, 'certificates')
+        imageUrl = uploaded
       }
 
       const certData = {
@@ -86,8 +105,12 @@ export const CertificateForm = () => {
 
       navigate('/certificates')
     } catch (error) {
+      // A rejected write leaves an orphan. Keep the file if the outcome is unknown.
+      if (uploaded && /^(23|22|42501|PGRST204|PGRST205)/.test(error.code)) {
+        await db.storage.delete(uploaded)
+      }
       console.error('Error saving certificate:', error)
-      alert('Failed to save certificate: ' + error.message)
+      alert('Failed to save certificate: ' + describeError(error))
     } finally {
       setLoading(false)
     }
@@ -115,8 +138,8 @@ export const CertificateForm = () => {
       <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 space-y-6">
         {/* Title */}
         <div>
-          <label className="block text-sm font-medium text-gray-700">Certificate Title *</label>
-          <input
+          <label htmlFor="certificate-title" className="block text-sm font-medium text-gray-700">Certificate Title *</label>
+          <input id="certificate-title"
             type="text"
             required
             value={formData.title}
@@ -128,8 +151,8 @@ export const CertificateForm = () => {
 
         {/* Issuer */}
         <div>
-          <label className="block text-sm font-medium text-gray-700">Issuer / Organization *</label>
-          <input
+          <label htmlFor="issuer-organization" className="block text-sm font-medium text-gray-700">Issuer / Organization *</label>
+          <input id="issuer-organization"
             type="text"
             required
             value={formData.issuer}
@@ -141,8 +164,8 @@ export const CertificateForm = () => {
 
         {/* Issue Date */}
         <div>
-          <label className="block text-sm font-medium text-gray-700">Issue Date *</label>
-          <input
+          <label htmlFor="issue-date" className="block text-sm font-medium text-gray-700">Issue Date *</label>
+          <input id="issue-date"
             type="date"
             required
             value={formData.issue_date}
@@ -153,7 +176,7 @@ export const CertificateForm = () => {
 
         {/* Media */}
         <div>
-          <label className="block text-sm font-medium text-gray-700">Certificate Media (Image / Video / PDF) *</label>
+          <label htmlFor="certificate-media-image-video-pdf" className="block text-sm font-medium text-gray-700">Certificate Media (Image / Video / PDF) *</label>
           <div className="mt-2 flex items-center gap-6">
             {imagePreview ? (
               imagePreview.type === 'video' ? (
@@ -184,21 +207,21 @@ export const CertificateForm = () => {
               </div>
             )}
             <div>
-              <input
+              <input id="certificate-media-image-video-pdf"
                 type="file"
-                accept="image/*,video/*,application/pdf"
+                accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,application/pdf"
                 onChange={handleImageChange}
                 className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20"
               />
-              <p className="text-xs text-gray-500 mt-1">PNG, JPG, WebP, PDF up to 5MB</p>
+              <p className="text-xs text-gray-500 mt-1">PNG, JPG, WebP, MP4, WebM, or PDF up to 5MB</p>
             </div>
           </div>
         </div>
 
         {/* Credential ID */}
         <div>
-          <label className="block text-sm font-medium text-gray-700">Credential ID (Optional)</label>
-          <input
+          <label htmlFor="credential-id-optional" className="block text-sm font-medium text-gray-700">Credential ID (Optional)</label>
+          <input id="credential-id-optional"
             type="text"
             value={formData.credential_id || ''}
             onChange={(e) => setFormData({ ...formData, credential_id: e.target.value })}
@@ -209,8 +232,8 @@ export const CertificateForm = () => {
 
         {/* Verification URL */}
         <div>
-          <label className="block text-sm font-medium text-gray-700">Verification URL (Optional)</label>
-          <input
+          <label htmlFor="verification-url-optional" className="block text-sm font-medium text-gray-700">Verification URL (Optional)</label>
+          <input id="verification-url-optional"
             type="url"
             value={formData.verification_url || ''}
             onChange={(e) => setFormData({ ...formData, verification_url: e.target.value })}
@@ -221,8 +244,8 @@ export const CertificateForm = () => {
 
         {/* Description */}
         <div>
-          <label className="block text-sm font-medium text-gray-700">Description (Optional)</label>
-          <textarea
+          <label htmlFor="description-optional" className="block text-sm font-medium text-gray-700">Description (Optional)</label>
+          <textarea id="description-optional"
             rows={3}
             value={formData.description || ''}
             onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -233,8 +256,8 @@ export const CertificateForm = () => {
 
         {/* Sort Order */}
         <div>
-          <label className="block text-sm font-medium text-gray-700">Sort Order</label>
-          <input
+          <label htmlFor="sort-order" className="block text-sm font-medium text-gray-700">Sort Order</label>
+          <input id="sort-order"
             type="number"
             value={formData.sort_order || 0}
             onChange={(e) => setFormData({ ...formData, sort_order: parseInt(e.target.value) || 0 })}

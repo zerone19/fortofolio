@@ -1,103 +1,56 @@
-/* ============================================================================
- *  PORTFOLIO API  —  Supabase integration for dynamic content
- *  Fetches projects & certificates from Supabase, falls back to static data
- * ==========================================================================*/
+import config from './config.js'
 
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import SUPABASE_CONFIG from './config.js'
-
-// Initialize Supabase client
-let supabase = null
-let isSupabaseConfigured = false
-
-try {
-  if (SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey) {
-    supabase = createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey)
-    isSupabaseConfigured = true
-    console.log('✅ Supabase client initialized')
-  } else {
-    console.warn('⚠️ Supabase not configured. Using static data fallback.')
-  }
-} catch (error) {
-  console.error('❌ Supabase initialization failed:', error)
-}
-
-/**
- * Fetch projects from Supabase
- * @returns {Promise<Array>} Array of projects
- */
-export async function fetchProjects() {
-  if (!isSupabaseConfigured || !supabase) {
-    console.log('📦 Using static projects data (Supabase not configured)')
-    return null // Signal to use fallback
-  }
-
+async function read(table, order, transform) {
+  if (!config.url || !config.anonKey) return null
   try {
-    const { data, error } = await supabase
-      .from('projects')
-      .select('*')
-      .order('sort_order', { ascending: true })
-      .order('created_at', { ascending: false })
-
-    if (error) {
-      console.error('❌ Error fetching projects:', error)
-      return null // Fallback to static
+    const endpoint = new URL('/rest/v1/' + table, config.url)
+    endpoint.searchParams.set('order', order)
+    const options = {
+      headers: { apikey: config.anonKey },
+      signal: AbortSignal.timeout(6500),
+      cache: 'no-store'
     }
-
-    console.log(`✅ Fetched ${data.length} projects from Supabase`)
-    return data.map(transformProject)
+    let response = await fetch(endpoint, options)
+    if (response.status === 400) {
+      const error = await response.json().catch(() => ({}))
+      if (error.code === '42703') {
+        // Older projects may not have the ordering columns yet.
+        endpoint.searchParams.delete('order')
+        response = await fetch(endpoint, options)
+      }
+    }
+    if (!response.ok) throw Error('HTTP ' + response.status)
+    return (await response.json()).map(transform)
   } catch (error) {
-    console.error('❌ Failed to fetch projects:', error)
-    return null // Fallback to static
+    console.warn('Tidak dapat memuat ' + table, error)
+    return null
   }
 }
 
-/**
- * Fetch certificates from Supabase
- * @returns {Promise<Array>} Array of certificates
- */
-export async function fetchCertificates() {
-  if (!isSupabaseConfigured || !supabase) {
-    console.log('📦 Using static certificates data (Supabase not configured)')
-    return null // Signal to use fallback
-  }
-
-  try {
-    const { data, error } = await supabase
-      .from('certificates')
-      .select('*')
-      .order('sort_order', { ascending: true })
-      .order('issue_date', { ascending: false })
-
-    if (error) {
-      console.error('❌ Error fetching certificates:', error)
-      return null // Fallback to static
-    }
-
-    console.log(`✅ Fetched ${data.length} certificates from Supabase`)
-    return data.map(transformCertificate)
-  } catch (error) {
-    console.error('❌ Failed to fetch certificates:', error)
-    return null // Fallback to static
-  }
+export function fetchProjects() {
+  return read('projects', 'featured.desc.nullslast,sort_order.asc,created_at.desc', transformProject)
 }
 
-/**
- * Transform Supabase project data to portfolio format
- * @param {Object} project - Supabase project object
- * @returns {Object} Transformed project
- */
+export function fetchCertificates() {
+  return read('certificates', 'sort_order.asc,issue_date.desc', transformCertificate)
+}
+
+function getMediaType(url) {
+  const path = url.split(/[?#]/, 1)[0]
+  if (/\.pdf$/i.test(path)) return 'pdf'
+  if (/\.(mp4|webm|ogg)$/i.test(path)) return 'video'
+  return url ? 'image' : 'none'
+}
+
 function transformProject(project) {
   const url = project.thumbnail_url || ''
-  const mediaType = /\.(mp4|webm|ogg)$/i.test(url) ? 'video'
-    : /\.pdf$/i.test(url) ? 'pdf'
-    : (url ? 'image' : 'none')
+  const mediaType = getMediaType(url)
   return {
     name: project.title,
     description: project.description,
     image: url,
     mediaType,
-    tags: project.tech_stack || [],
+    tags: Array.isArray(project.tech_stack) ? project.tech_stack : [],
     github: project.github_url || '#',
     demo: project.demo_url || '#',
     status: project.status || 'COMPLETED',
@@ -112,12 +65,11 @@ function transformProject(project) {
  */
 function transformCertificate(cert) {
   const url = cert.image_url || ''
-  const mediaType = /\.(mp4|webm|ogg)$/i.test(url) ? 'video'
-    : /\.pdf$/i.test(url) ? 'pdf'
-    : (url ? 'image' : 'none')
+  const mediaType = getMediaType(url)
   return {
     name: cert.title,
     issuer: cert.issuer,
+    description: cert.description,
     date: formatDate(cert.issue_date),
     image: url,
     mediaType,
@@ -134,20 +86,12 @@ function transformCertificate(cert) {
 function formatDate(dateString) {
   if (!dateString) return ''
   try {
-    const date = new Date(dateString)
-    return date.toLocaleDateString('en-US', {
+    const date = new Date(dateString + 'T00:00:00')
+    return date.toLocaleDateString('id-ID', {
       year: 'numeric',
       month: 'short',
     })
   } catch (error) {
     return dateString
   }
-}
-
-/**
- * Check if Supabase is configured and available
- * @returns {boolean}
- */
-export function isSupabaseAvailable() {
-  return isSupabaseConfigured && supabase !== null
 }

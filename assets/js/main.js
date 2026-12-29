@@ -1,521 +1,464 @@
-/* ============================================================================
- *  PORTFOLIO main.js  —  renders sections from window.PORTFOLIO (data.js)
- *  NOW WITH SUPABASE INTEGRATION: Fetches dynamic content when available
- *  Separation of data & UI (PRD §8): all content lives in data.js or Supabase.
- * ==========================================================================*/
+import { pdfPreview } from './pdf-preview.js'
+import data from './data.js'
+import { fetchProjects, fetchCertificates } from './api.js'
 
-import { fetchProjects, fetchCertificates, isSupabaseAvailable } from './api.js'
+const byId = id => document.getElementById(id)
+const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-(function () {
-  "use strict";
+function node(tag, text, className) {
+  const item = document.createElement(tag)
+  if (text) item.textContent = text
+  if (className) item.className = className
+  return item
+}
 
-  var P = window.PORTFOLIO || {};
-  var dynamicProjects = null;
-  var dynamicCertificates = null;
+function icon(id, className) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('aria-hidden', 'true')
+  if (className) svg.setAttribute('class', className)
+  const use = document.createElementNS(svg.namespaceURI, 'use')
+  use.setAttribute('href', '#' + id)
+  svg.append(use)
+  return svg
+}
 
-  function el(id) { return document.getElementById(id); }
-  function esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
-    });
-  }
-  function escUrl(s) {
-    // Hanya izinkan http/https (blokir javascript:, data:, vbscript:, dll.)
-    var v = String(s == null ? "" : s).trim();
-    if (!/^(https?:)?\/\//i.test(v) && !v.startsWith("#")) return "#";
-    return esc(v);
-  }
-  function $(html) { return html; } // alias for readability
-
-  /* ----------------------------- JOURNEY -------------------------------- */
-  function renderJourney() {
-    var list = P.journey || [], root = el("journey-body");
-    if (!root) return;
-    if (!list.length) { root.innerHTML = emptyState("TODO: ADD JOURNEY — belum ada data perjalanan."); return; }
-    var items = list.map(function (j) {
-      return (
-        '<div class="relative pl-8 pb-8">' +
-          '<div class="absolute -left-[5px] top-1 w-2 h-2 bg-blueprint-cyan"></div>' +
-          '<div class="font-label-sm text-label-sm text-blueprint-cyan mb-1">' + esc(j.year || "") + '</div>' +
-          '<h4 class="font-body-lg text-body-lg text-on-surface mb-1 uppercase">' + esc(j.title || "") + '</h4>' +
-          '<p class="font-body-md text-body-md text-on-surface-variant">' + esc(j.desc || "") + '</p>' +
-        '</div>'
-      );
-    }).join("");
-    root.innerHTML = '<div class="relative border-l border-blueprint-cyan/30 ml-4 space-y-2 pb-4">' + items + '</div>';
-  }
-
-  /* ----------------------------- HERO ----------------------------------- */
-  function renderHero() {
-    var p = P.profile || {}, root = el("hero-root");
-    if (!root) return;
-    var soc = p.socials || {}, links = "";
-    if (soc.github) links += linkBtn(soc.github, "code", "GitHub");
-    if (soc.linkedin) links += linkBtn(soc.linkedin, "link", "LinkedIn");
-    if (soc.discord) links += linkBtn(soc.discord, "forum", "Discord");
-    if (soc.instagram) links += svgBtn(soc.instagram, ICONS.instagram, "Instagram");
-    if (soc.facebook) links += svgBtn(soc.facebook, ICONS.facebook, "Facebook");
-    if (soc.twitter) links += linkBtn(soc.twitter, "alternate_email", "Twitter");
-
-    var avail = p.available
-      ? '<div class="w-2 h-2 bg-blueprint-cyan"></div> STATUS: ' + esc(p.status || "ACTIVE")
-      : '<div class="w-2 h-2 bg-outline"></div> CURRENTLY UNAVAILABLE';
-    var meta = avail +
-      ' <span class="text-outline">//</span> FIELD: ' + esc(p.field || "SOFTWARE DEVELOPMENT") +
-      ' <span class="text-outline">//</span> LOCATION: ' + esc(p.location || "KENDARI, INDONESIA");
-
-    var avatarInner = (p.avatar)
-      ? '<img class="w-full h-full object-cover" alt="' + esc(p.name || "Profile") + '" src="' + esc(p.avatar) + '">'
-      : '<div class="w-full h-full flex items-center justify-center bg-surface-container text-blueprint-cyan font-display-lg-mobile text-[64px] uppercase">' + esc((p.name || "A").trim().charAt(0)) + '</div>';
-
-    root.innerHTML = $(
-      '<div class="col-span-1 md:col-span-7 flex flex-col gap-6 relative z-10">' +
-        '<div class="font-label-caps text-label-caps text-blueprint-cyan tracking-widest flex flex-wrap items-center gap-2">' + meta + '</div>' +
-        '<h1 class="font-display-lg-mobile md:font-display-lg text-display-lg-mobile md:text-display-lg text-on-surface uppercase leading-none">' +
-          esc(p.name || "Your Name") + '<br><span class="text-blueprint-cyan">' + esc(p.title || "Developer") + '</span></h1>' +
-        '<p class="font-body-lg text-body-lg text-on-surface-variant max-w-2xl border-l border-blueprint-cyan/30 pl-4 py-2">' + esc(p.heroBio || "") + '</p>' +
-        '<div class="flex items-center gap-4 mt-4">' +
-          '<a href="#projects" class="border border-blueprint-cyan text-blueprint-cyan font-label-caps text-label-caps px-6 py-3 uppercase hover:bg-blueprint-cyan/10 transition-colors flex items-center gap-2">' +
-            '<span class="material-symbols-outlined text-[18px]">terminal</span> VIEW PROJECTS</a>' +
-          '<a href="#contact" class="border border-outline-variant text-on-surface-variant font-label-caps text-label-caps px-6 py-3 uppercase hover:border-blueprint-cyan hover:text-blueprint-cyan transition-colors flex items-center gap-2">' +
-            '<span class="material-symbols-outlined text-[18px]">link</span> CONNECT</a>' +
-          '<div class="flex gap-4 border border-outline-variant p-2">' + links + '</div>' +
-        '</div>' +
-      '</div>' +
-      '<div class="col-span-1 md:col-span-5 relative" style="margin-top: 1.5rem;">' +
-        '<div class="relative w-full bg-surface border border-blueprint-cyan/30 plate-corners p-2" style="aspect-ratio: 595 / 842;">' +
-          '<div class="corner-tl"></div><div class="corner-tr"></div><div class="corner-bl"></div><div class="corner-br"></div>' +
-          '<div class="w-full h-full relative overflow-hidden bg-surface-container">' +
-            avatarInner +
-            '<div class="absolute bottom-4 left-4 bg-surface/90 border border-blueprint-cyan/50 px-3 py-1 font-label-sm text-label-sm text-blueprint-cyan backdrop-blur-sm">PROFILE_LOADED</div>' +
-          '</div>' +
-        '</div>' +
-      '</div>'
-    );
-  }
-  var ICONS = {
-    instagram: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>',
-    facebook: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>'
-  };
-  function svgBtn(href, svg, label) {
-    return '<a class="text-outline hover:text-blueprint-cyan transition-colors inline-flex items-center justify-center w-6 h-6" href="' + escUrl(href) +
-      '" target="_blank" rel="noopener" aria-label="' + esc(label) + '">' + svg + '</a>';
-  }
-  function linkBtn(href, icon, label) {
-    return '<a class="text-outline hover:text-blueprint-cyan transition-colors" href="' + escUrl(href) +
-      '" target="_blank" rel="noopener" aria-label="' + esc(label) + '"><span class="material-symbols-outlined">' + icon + '</span></a>';
-  }
-
-  /* ----------------------------- ABOUT ---------------------------------- */
-  function renderAbout() {
-    var a = P.about || {}, root = el("about-body");
-    if (!root) return;
-    var interests = (a.interests || []).map(function (i) {
-      return '<span class="border border-blueprint-cyan/40 px-3 py-1 text-label-sm text-label-sm text-blueprint-cyan">' + esc(i) + '</span>';
-    }).join("");
-    root.innerHTML = $(
-      '<div class="grid grid-cols-1 md:grid-cols-12 gap-gutter items-start">' +
-        '<div class="col-span-1 md:col-span-7 space-y-6">' +
-          '<div><h3 class="font-label-caps text-label-caps text-blueprint-cyan mb-2">// BACKGROUND</h3>' +
-            '<p class="font-body-lg text-body-lg text-on-surface-variant">' + esc(a.background || "") + '</p></div>' +
-          '<div><h3 class="font-label-caps text-label-caps text-blueprint-cyan mb-2">// JOURNEY</h3>' +
-            '<p class="font-body-lg text-body-lg text-on-surface-variant">' + esc(a.journey || "") + '</p></div>' +
-          '<div><h3 class="font-label-caps text-label-caps text-blueprint-cyan mb-2">// INTERESTS</h3>' +
-            '<div class="flex flex-wrap gap-2">' + interests + '</div></div>' +
-        '</div>' +
-        '<div class="col-span-1 md:col-span-5 bg-surface-container-lowest border border-blueprint-cyan/20 plate-corners p-6 relative">' +
-          '<div class="corner-tl"></div><div class="corner-br"></div>' +
-          '<div class="font-label-caps text-label-caps text-outline mb-4">CORE_DIRECTIVE</div>' +
-          '<p class="font-headline-md text-headline-md text-on-surface leading-snug">"' + esc(a.philosophy || "") + '"</p>' +
-        '</div>' +
-      '</div>'
-    );
-  }
-
-  /* ----------------------------- SKILLS --------------------------------- */
-  function renderSkills() {
-    var list = P.skills || [], root = el("skills-body");
-    if (!root) return;
-    var cards = list.map(function (cat, idx) {
-      var chips = (cat.items || []).map(function (it) {
-        return '<span class="border border-outline-variant px-3 py-2 text-label-sm text-label-sm text-on-surface-variant group-hover:border-blueprint-cyan/50 transition-colors">' + esc(it.name) + '</span>';
-      }).join("");
-      return (
-        '<div class="bg-surface-container-lowest border border-blueprint-cyan/20 plate-corners p-6 relative group hover:border-blueprint-cyan/50 transition-colors">' +
-          '<div class="corner-tl"></div><div class="corner-br"></div>' +
-          '<div class="flex justify-between items-center mb-4">' +
-            '<h3 class="font-label-caps text-label-caps text-on-surface">' + esc(cat.category) + '</h3>' +
-            '<span class="font-label-sm text-label-sm text-outline">SET_0' + (idx + 1) + '</span>' +
-          '</div>' +
-          '<div class="flex flex-wrap gap-2">' + chips + '</div>' +
-        '</div>'
-      );
-    }).join("");
-    root.innerHTML = '<div class="grid grid-cols-1 md:grid-cols-2 gap-gutter">' + cards + '</div>';
-  }
-
-  /* ----------------------------- PROJECTS ------------------------------- */
-  function renderProjects() {
-    // Use dynamic data if available, otherwise fallback to static
-    var list = dynamicProjects || P.projects || [];
-    var root = el("projects-body");
-    if (!root) return;
-    
-    if (!list.length) { 
-      root.innerHTML = emptyState("TODO: ADD PROJECT — belum ada data project. Tambahkan via Admin Dashboard atau di assets/js/data.js (bagian projects)."); 
-      return; 
-    }
-
-    var cards = list.map(function (pr) {
-      var badgeClass = pr.status === "ARCHIVED"
-        ? "bg-accent-yellow text-on-tertiary-fixed"
-        : (pr.status === "PENDING" ? "bg-outline text-surface" : "bg-blueprint-cyan text-on-primary");
-      var badge = '<div class="absolute top-0 right-0 ' + badgeClass + ' font-label-caps text-label-caps px-2 py-1 z-10">' + esc(pr.status || "ACTIVE") + '</div>';
-      var tags = (pr.tags || []).map(function (t) {
-        return '<span class="border border-blueprint-cyan/40 px-2 py-1 text-blueprint-cyan">' + esc(t) + '</span>';
-      }).join(" ");
-      var demo = (pr.demo && pr.demo !== "#" && pr.demo !== "")
-        ? '<a class="border border-blueprint-cyan text-blueprint-cyan font-label-caps text-label-caps px-4 py-2 uppercase hover:bg-blueprint-cyan/10 transition-colors" href="' + escUrl(pr.demo) + '" target="_blank" rel="noopener">LIVE DEMO</a>'
-        : "";
-      var imgInner;
-      if (!pr.image) {
-        imgInner = '<div class="w-full h-full flex items-center justify-center bg-surface-container text-outline font-label-caps text-label-caps">NO PREVIEW // TODO: ADD IMAGE</div>';
-      } else if (pr.mediaType === 'video') {
-        imgInner = '<video class="w-full h-full object-cover opacity-80 transition-opacity duration-500" controls preload="metadata" src="' + escUrl(pr.image) + '"></video>';
-      } else if (pr.mediaType === 'pdf') {
-        imgInner = '<iframe class="w-full h-full bg-white" src="' + escUrl(pr.image) + '#toolbar=0&navpanes=0&view=FitH" title="' + esc(pr.name) + '"></iframe>';
-      } else {
-        imgInner = '<img class="w-full h-full object-cover opacity-80 transition-opacity duration-500 cursor-pointer" alt="' + esc(pr.name) + '" src="' + escUrl(pr.image) + '" data-media="' + escUrl(pr.image) + '" data-type="' + esc(pr.mediaType) + '" onerror="this.onerror=null;this.parentNode.innerHTML=\'<div class=&quot;w-full h-full flex items-center justify-center bg-surface-container text-outline font-label-caps text-label-caps&quot;>IMG UNAVAILABLE</div>\'">';
-      }
-      var viewLabel = !pr.image ? '' : (pr.mediaType === 'pdf' ? 'PDF' : pr.mediaType === 'video' ? 'VIDEO' : 'IMAGE');
-      if (viewLabel) {
-        imgInner = '<div class="media-card relative w-full h-full">' + imgInner +
-          '<div class="media-overlay"><button type="button" class="media-view-btn" data-media="' + escUrl(pr.image) + '" data-type="' + esc(pr.mediaType) + '">VIEW ' + viewLabel + ' ↗</button></div>' +
-          '</div>';
-      }
-      return (
-        '<div class="border border-outline-variant bg-surface-container-lowest relative group">' +
-          badge +
-          '<div class="h-64 relative overflow-hidden border-b border-outline-variant p-2">' +
-            '<div class="w-full h-full bg-surface-container relative">' +
-              imgInner +
-              '<div class="absolute inset-0 scanlines pointer-events-none"></div>' +
-            '</div>' +
-          '</div>' +
-          '<div class="p-6">' +
-            '<h3 class="font-headline-md text-[24px] text-on-surface mb-2 uppercase">' + esc(pr.name) + '</h3>' +
-            '<p class="font-body-md text-body-md text-on-surface-variant mb-6">' + esc(pr.description) + '</p>' +
-            '<div class="flex gap-2 flex-wrap font-label-sm text-label-sm mb-4">' + tags + '</div>' +
-            '<div class="flex items-center gap-3">' +
-              '<a class="border border-outline-variant text-on-surface-variant font-label-caps text-label-caps px-4 py-2 uppercase hover:border-blueprint-cyan hover:text-blueprint-cyan transition-colors" href="' + escUrl(pr.github || "#") + '" target="_blank" rel="noopener">SOURCE</a>' +
-              demo +
-            '</div>' +
-          '</div>' +
-        '</div>'
-      );
-    }).join("");
-    root.innerHTML = '<div class="grid grid-cols-1 md:grid-cols-2 gap-gutter">' + cards + '</div>';
-  }
-
-  /* ---------------------------- EXPERIENCE ------------------------------ */
-  function renderExperience() {
-    var list = P.experience || [], root = el("experience-body");
-    if (!root) return;
-    if (!list.length) { root.innerHTML = emptyState("No experience logged yet."); return; }
-    var items = list.map(function (e) {
-      var resp = (e.responsibilities || []).map(function (r) {
-        return '<li class="text-on-surface-variant">› ' + esc(r) + '</li>';
-      }).join("");
-      var tech = (e.tech || []).map(function (t) {
-        return '<span class="border border-blueprint-cyan/40 px-2 py-1 text-blueprint-cyan">' + esc(t) + '</span>';
-      }).join(" ");
-      return (
-        '<div class="relative pl-8 pb-8">' +
-          '<div class="absolute -left-[5px] top-1 w-2 h-2 bg-blueprint-cyan rounded-none"></div>' +
-          '<div class="font-label-sm text-label-sm text-blueprint-cyan mb-1">' + esc(e.start || "") + ' // ' + esc(e.end || "") + '  —  ' + esc(e.org || "") + '</div>' +
-          '<h4 class="font-body-lg text-body-lg text-on-surface mb-1">' + esc(e.role || "") + '</h4>' +
-          '<p class="font-label-sm text-label-sm text-on-surface-variant mb-2">' + esc(e.description || "") + '</p>' +
-          (resp ? '<ul class="space-y-1 font-body-md text-body-md mb-3">' + resp + '</ul>' : '') +
-          (tech ? '<div class="flex gap-2 flex-wrap font-label-sm text-label-sm">' + tech + '</div>' : '') +
-        '</div>'
-      );
-    }).join("");
-    root.innerHTML = '<div class="relative border-l border-blueprint-cyan/30 ml-4 space-y-2 pb-4">' + items + '</div>';
-  }
-
-  /* ----------------------------- EDUCATION ------------------------------ */
-  function renderEducation() {
-    var list = P.education || [], root = el("education-body");
-    if (!root) return;
-    if (!list.length) { root.innerHTML = emptyState("No education entries yet."); return; }
-    var cards = list.map(function (ed) {
-      var metaBits = [];
-      if (ed.status) metaBits.push(esc(ed.status));
-      if (ed.gpa) metaBits.push("GPA: " + esc(ed.gpa));
-      var meta = metaBits.length
-        ? '<div class="font-label-sm text-label-sm text-accent-yellow mb-2">' + metaBits.join("  ·  ") + '</div>'
-        : '';
-      return (
-        '<div class="bg-surface-container-lowest border border-blueprint-cyan/20 plate-corners p-6 relative group hover:border-blueprint-cyan/50 transition-colors">' +
-          '<div class="corner-tl"></div><div class="corner-br"></div>' +
-          '<div class="font-label-sm text-label-sm text-blueprint-cyan mb-2">' + esc(ed.period || "") + '</div>' +
-          meta +
-          '<h3 class="font-headline-md text-headline-md text-on-surface mb-1">' + esc(ed.institution || "") + '</h3>' +
-          '<p class="font-label-caps text-label-caps text-on-surface-variant mb-3">' + esc(ed.program || "") + '</p>' +
-          '<p class="font-body-md text-body-md text-on-surface-variant">' + esc(ed.description || "") + '</p>' +
-        '</div>'
-      );
-    }).join("");
-    root.innerHTML = '<div class="grid grid-cols-1 md:grid-cols-2 gap-gutter">' + cards + '</div>';
-  }
-
-  /* ---------------------------- CERTIFICATES ---------------------------- */
-  function renderCertificates() {
-    // Use dynamic data if available, otherwise fallback to static
-    var list = dynamicCertificates || P.certificates || [];
-    var root = el("certificates-body");
-    if (!root) return;
-    
-    if (!list.length) { 
-      root.innerHTML = emptyState("TODO: ADD CERTIFICATE — belum ada sertifikat. Tambahkan via Admin Dashboard atau di assets/js/data.js (bagian certificates)."); 
-      return; 
-    }
-
-    var cards = list.map(function (c) {
-      var verify = (c.verifyUrl && c.verifyUrl !== "#")
-        ? '<a class="text-blueprint-cyan font-label-caps text-label-caps uppercase hover:underline" href="' + escUrl(c.verifyUrl) + '" target="_blank" rel="noopener">Verify ↗</a>'
-        : "";
-      var certMedia;
-      if (!c.image) {
-        certMedia = '<div class="w-full h-full flex items-center justify-center bg-surface-container text-outline font-label-caps text-label-caps">NO IMAGE</div>';
-      } else if (c.mediaType === 'video') {
-        certMedia = '<video class="w-full h-full object-cover opacity-80 transition-opacity" controls preload="metadata" src="' + escUrl(c.image) + '"></video>';
-      } else if (c.mediaType === 'pdf') {
-        certMedia = '<iframe class="w-full h-full bg-white" src="' + escUrl(c.image) + '#toolbar=0&navpanes=0&view=FitH" title="' + esc(c.name) + '"></iframe>';
-      } else {
-        certMedia = '<img class="w-full h-full object-cover opacity-80 transition-opacity cursor-pointer" alt="' + esc(c.name) + '" src="' + escUrl(c.image) + '" data-media="' + escUrl(c.image) + '" data-type="' + esc(c.mediaType) + '" onerror="this.onerror=null;this.parentNode.innerHTML=\'<div class=&quot;w-full h-full flex items-center justify-center bg-surface-container text-outline font-label-caps text-label-caps&quot;>IMG UNAVAILABLE</div>\'">';
-      }
-      var certViewLabel = !c.image ? '' : (c.mediaType === 'pdf' ? 'PDF' : c.mediaType === 'video' ? 'VIDEO' : 'IMAGE');
-      if (certViewLabel) {
-        certMedia = '<div class="media-card relative w-full h-full">' + certMedia +
-          '<div class="media-overlay"><button type="button" class="media-view-btn" data-media="' + escUrl(c.image) + '" data-type="' + esc(c.mediaType) + '">VIEW ' + certViewLabel + ' ↗</button></div>' +
-          '</div>';
-      }
-      return (
-        '<div class="border border-outline-variant bg-surface-container-lowest relative group">' +
-          '<div class="h-40 relative overflow-hidden border-b border-outline-variant p-2">' +
-            '<div class="w-full h-full bg-surface-container relative">' +
-              certMedia +
-            '</div>' +
-          '</div>' +
-          '<div class="p-5">' +
-            '<h3 class="font-headline-md text-[20px] text-on-surface mb-1">' + esc(c.name) + '</h3>' +
-            '<p class="font-label-caps text-label-caps text-on-surface-variant">' + esc(c.issuer || "") + '</p>' +
-            '<p class="font-label-sm text-label-sm text-outline mt-1">' + esc(c.date || "") + (c.credentialId ? '  ·  ID: ' + esc(c.credentialId) : '') + '</p>' +
-            (verify ? '<div class="mt-3">' + verify + '</div>' : '') +
-          '</div>' +
-        '</div>'
-      );
-    }).join("");
-    root.innerHTML = '<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-gutter">' + cards + '</div>';
-  }
-
-  /* ---------------------------- ACHIEVEMENTS ---------------------------- */
-  function renderAchievements() {
-    var list = P.achievements || [], root = el("achievements-body");
-    var section = root && root.closest("section");
-    if (!root) return;
-    if (!list.length) {
-      if (section) section.style.display = "none";
-      return;
-    }
-    if (section) section.style.display = "";
-    var cards = list.map(function (a) {
-      return (
-        '<div class="bg-surface-container-lowest border border-blueprint-cyan/20 plate-corners p-6 relative group hover:border-blueprint-cyan/50 transition-colors">' +
-          '<div class="corner-tl"></div><div class="corner-br"></div>' +
-          '<span class="material-symbols-outlined text-accent-yellow mb-3 text-[32px]">emoji_events</span>' +
-          '<div class="font-label-sm text-label-sm text-blueprint-cyan mb-1">' + esc(a.date || "") + '  —  ' + esc(a.org || "") + '</div>' +
-          '<h3 class="font-headline-md text-[20px] text-on-surface mb-2">' + esc(a.name) + '</h3>' +
-          '<p class="font-body-md text-body-md text-on-surface-variant">' + esc(a.description || "") + '</p>' +
-        '</div>'
-      );
-    }).join("");
-    root.innerHTML = '<div class="grid grid-cols-1 md:grid-cols-3 gap-gutter">' + cards + '</div>';
-  }
-
-  /* ------------------------------ CONTACT ------------------------------- */
-  function renderContact() {
-    var c = P.contact || {}, root = el("contact-body");
-    if (!root) return;
-    var items = [
-      { icon: "code", label: "GITHUB", value: c.github, href: c.github, external: true },
-      { icon: "work", label: "LINKEDIN", value: c.linkedin, href: c.linkedin, external: true },
-      { icon: "instagram_svg", label: "INSTAGRAM", value: "@asc_nasibungkus", href: c.instagram, external: true },
-      { icon: "facebook_svg", label: "FACEBOOK", value: "Facebook Profile", href: c.facebook, external: true },
-      { icon: "forum", label: "DISCORD", value: c.discord, href: c.discord, external: true }
-    ].filter(function (i) { return i.value && i.value !== "#"; }).map(function (i) {
-      var targetAttr = i.external ? ' target="_blank" rel="noopener"' : '';
-      return (
-        '<a class="bg-surface-container-lowest border border-blueprint-cyan/20 plate-corners p-6 relative group hover:border-blueprint-cyan/50 transition-colors flex items-center gap-4" href="' + esc(i.href) + '"' + targetAttr + '>' +
-          '<div class="corner-tl"></div><div class="corner-br"></div>' +
-          '<span class="text-blueprint-cyan text-[32px] flex items-center">' + (i.icon === "instagram_svg" || i.icon === "facebook_svg" ? (i.icon === "instagram_svg" ? ICONS.instagram : ICONS.facebook).replace('width="24" height="24"', 'width="32" height="32"') : '<span class="material-symbols-outlined">' + i.icon + '</span>') + '</span>' +
-          '<div><div class="font-label-caps text-label-caps text-outline">' + i.label + '</div>' +
-          '<div class="font-body-md text-body-md text-on-surface truncate max-w-[200px]">' + esc(i.value) + '</div></div>' +
-        '</a>'
-      );
-    }).join("");
-    root.innerHTML = (
-      '<p class="font-body-lg text-body-lg text-on-surface-variant max-w-2xl mb-8">' + esc(c.note || "Let's build something together.") + '</p>' +
-      '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter">' + items + '</div>'
-    );
-  }
-
-  function emptyState(msg) {
-    return '<p class="font-label-caps text-label-caps text-outline opacity-70">' + esc(msg) + '</p>';
-  }
-
-  /* ------------------------------- NAV ---------------------------------- */
-  function setupNav() {
-    var toggle = el("nav-toggle"), menu = el("mobile-menu");
-    if (toggle && menu) {
-      toggle.addEventListener("click", function () {
-        menu.classList.toggle("hidden");
-      });
-      menu.querySelectorAll("a").forEach(function (a) {
-        a.addEventListener("click", function () { menu.classList.add("hidden"); });
-      });
-    }
-    var sections = document.querySelectorAll("main section[id]");
-    var navLinks = document.querySelectorAll("[data-nav-link]");
-    if ("IntersectionObserver" in window && sections.length) {
-      var obs = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting) {
-            var id = entry.target.getAttribute("id");
-            navLinks.forEach(function (l) {
-              var active = l.getAttribute("href") === "#" + id;
-              l.classList.toggle("text-blueprint-cyan", active);
-              l.classList.toggle("border-b-2", active);
-              l.classList.toggle("border-blueprint-cyan", active);
-              l.classList.toggle("font-bold", active);
-              l.classList.toggle("text-on-surface-variant", !active);
-            });
-          }
-        });
-      }, { rootMargin: "-45% 0px -50% 0px" });
-      sections.forEach(function (s) { obs.observe(s); });
-    }
-  }
-
-  function setYear() {
-    var y = el("year"); if (y) y.textContent = new Date().getFullYear();
-    var t = el("doc-title"); if (t && P.profile) t.textContent = (P.profile.name || "Portfolio") + " — Developer Portfolio";
-  }
-
-  /* ------------------------------- INIT --------------------------------- */
-  async function init() {
-    console.log('🚀 Portfolio initializing...')
-    
-    // Fetch dynamic content from Supabase
-    if (isSupabaseAvailable()) {
-      console.log('📡 Fetching content from Supabase...')
-      try {
-        const [projects, certificates] = await Promise.all([
-          fetchProjects(),
-          fetchCertificates()
-        ])
-        
-        if (projects) {
-          dynamicProjects = projects
-          console.log(`✅ Loaded ${projects.length} projects from Supabase`)
-        }
-        
-        if (certificates) {
-          dynamicCertificates = certificates
-          console.log(`✅ Loaded ${certificates.length} certificates from Supabase`)
-        }
-      } catch (error) {
-        console.error('❌ Error loading dynamic content:', error)
-      }
-    }
-
-    // Render all sections
-    renderHero();
-    renderAbout();
-    renderJourney();
-    renderSkills();
-    renderProjects();
-    renderExperience();
-    renderEducation();
-    renderCertificates();
-    renderAchievements();
-    renderContact();
-    setupNav();
-    setYear();
-    
-    console.log('✅ Portfolio ready!')
-  }
-
-  /* ------------------------------ MEDIA MODAL (POP-OUT) ------------------ */
-  function buildModal() {
-    if (document.getElementById('media-modal')) return
-    var m = document.createElement('div')
-    m.id = 'media-modal'
-    m.className = 'media-modal'
-    m.innerHTML =
-      '<div class="media-modal-box">' +
-        '<button type="button" id="media-modal-close" class="media-modal-close">CLOSE ✕</button>' +
-        '<div id="media-modal-body" class="media-modal-body"></div>' +
-      '</div>'
-    m.addEventListener('click', function (e) {
-      if (e.target === m) closeMediaModal()
-    })
-    document.body.appendChild(m)
-    document.getElementById('media-modal-close').addEventListener('click', closeMediaModal)
-  }
-
-  function openMediaModal(rawUrl, type) {
-    // Validasi scheme: hanya http(s) yang boleh masuk modal (anti javascript:)
-    var url = String(rawUrl == null ? "" : rawUrl).trim();
-    if (!/^(https?:)?\/\//i.test(url)) return;
-    buildModal()
-    var m = document.getElementById('media-modal')
-    var body = document.getElementById('media-modal-body')
-    var inner = ''
-    if (type === 'video') {
-      inner = '<video controls autoplay src="' + esc(url) + '"></video>'
-    } else if (type === 'pdf') {
-      inner = '<iframe src="' + esc(url) + '#toolbar=0&navpanes=0&view=FitH" title="PDF"></iframe>'
-    } else {
-      inner = '<img alt="" src="' + esc(url) + '">'
-    }
-    body.innerHTML = inner
-    m.classList.add('is-open')
-    document.body.style.overflow = 'hidden'
-  }
-
-  function closeMediaModal() {
-    var m = document.getElementById('media-modal')
-    if (!m) return
-    m.classList.remove('is-open')
-    var body = document.getElementById('media-modal-body')
-    if (body) body.innerHTML = '' // stop video playback
-    document.body.style.overflow = ''
-  }
-
-  // Klik preview image ATAU tombol VIEW -> buka modal; ESC tutup
-  document.addEventListener('click', function (e) {
-    var trigger = e.target.closest && e.target.closest('[data-media]')
-    if (trigger && trigger.dataset.media) { openMediaModal(trigger.dataset.media, trigger.dataset.type); return }
+function corners(all = false) {
+  const names = all ? ['corner-tl', 'corner-tr', 'corner-bl', 'corner-br'] : ['corner-tl', 'corner-br']
+  return names.map(cls => {
+    const el = node('div', '', cls)
+    el.setAttribute('aria-hidden', 'true')
+    return el
   })
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') closeMediaModal()
-  })
+}
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
+function extLink(label, url, className) {
+  if (!/^https?:\/\//i.test(url)) return null
+  const a = node('a', label, className)
+  a.href = url
+  a.target = '_blank'
+  a.rel = 'noopener noreferrer'
+  return a
+}
+
+function chips(values, cyan = false) {
+  const list = node('div', '', cyan ? 'chips cyan-chips' : 'chips')
+  for (const value of values) list.append(node('span', value))
+  return list
+}
+
+// Subtle scroll reveal observer (never hides hero above the fold)
+const revealObserver = (!reduceMotion && 'IntersectionObserver' in window)
+  ? new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        entry.target.classList.add('is-visible')
+        revealObserver.unobserve(entry.target)
+      }
+    }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' })
+  : null
+
+function markReveal(el, index = 0) {
+  if (!el || !revealObserver) return el
+  el.classList.add('reveal')
+  el.style.setProperty('--d', `${Math.min(index, 4) * 55}ms`)
+  revealObserver.observe(el)
+  return el
+}
+
+const { profile, about, contact } = data
+
+// Hero & Footer
+const heroTitle = byId('hero-title')
+heroTitle.replaceChildren(
+  (profile.name || 'ASCJUL NUR HIDAYAH').toUpperCase(),
+  node('span', (profile.title || 'DEVELOPER // PROGRAMMER').toUpperCase(), 'accent')
+)
+byId('location').textContent = (profile.location || 'KENDARI, INDONESIA').toUpperCase()
+byId('bio').textContent = profile.heroBio || ''
+byId('copyright').textContent = `©${new Date().getFullYear()} PROJECT : ARONA // ALL RIGHTS RESERVED`
+
+const socialBox = byId('social')
+for (const [name, key] of [['GitHub', 'github'], ['LinkedIn', 'linkedin'], ['Instagram', 'instagram'], ['Facebook', 'facebook']]) {
+  const url = contact[key]
+  const a = extLink('', url, 'social-link')
+  if (!a) continue
+  a.setAttribute('aria-label', name)
+  a.title = name
+  a.append(icon(key))
+  socialBox.append(a)
+}
+
+// About
+const aboutGrid = node('div', '', 'about-grid')
+const aboutLeft = node('div', '', 'about-left')
+
+const bgBlock = node('div', '', 'about-block')
+bgBlock.append(node('h3', '// BACKGROUND', 'mono-label'), node('p', about.background || ''))
+
+const journeyBlock = node('div', '', 'about-block')
+journeyBlock.append(node('h3', '// JOURNEY', 'mono-label'), node('p', about.journey || ''))
+
+const interestsBlock = node('div', '', 'about-block')
+interestsBlock.append(node('h3', '// INTERESTS', 'mono-label'), chips(about.interests || [], true))
+
+aboutLeft.append(bgBlock, journeyBlock, interestsBlock)
+
+const directive = node('div', '', 'blueprint-plate directive-card')
+directive.append(
+  ...corners(),
+  node('div', 'CORE_DIRECTIVE', 'mono-code'),
+  node('p', `"${about.philosophy || ''}"`, 'directive-quote')
+)
+
+// Swiss telemetry strip derived from data.js
+const primaryEdu = (data.education || [])[0]
+const telemetryItems = [
+  { key: 'LOCATION', val: (profile.location || 'Kendari, ID').replace('Indonesia', 'ID') },
+  { key: 'EDUCATION', val: primaryEdu ? 'UMK · STI' : '—' },
+  { key: 'GPA', val: primaryEdu?.gpa || '—' },
+  { key: 'FOCUS', val: 'Web · DevOps' }
+]
+const telemetryGrid = node('div', '', 'telemetry-grid')
+for (const t of telemetryItems) {
+  const cell = node('div', '', 'telemetry-cell')
+  cell.append(node('div', t.key, 'telemetry-key'), node('div', t.val, 'telemetry-val'))
+  telemetryGrid.append(cell)
+}
+directive.append(telemetryGrid)
+
+aboutGrid.append(markReveal(aboutLeft, 0), markReveal(directive, 1))
+byId('about-body').append(aboutGrid)
+
+// Journey timeline
+function timelineEntry(meta, title, description, idx = 0) {
+  const item = node('div', '', 'tl-item')
+  const dot = node('div', '', 'tl-dot')
+  dot.setAttribute('aria-hidden', 'true')
+  item.append(dot, node('div', meta, 'tl-meta'), node('h3', title, 'tl-title'))
+  if (description) item.append(node('p', description, 'tl-desc'))
+  return markReveal(item, idx)
+}
+
+const journeyLine = node('div', '', 'timeline')
+;(data.journey || []).forEach((j, idx) => {
+  journeyLine.append(timelineEntry(j.year || '', (j.title || '').toUpperCase(), j.desc || '', idx))
+})
+byId('journey-body').append(journeyLine)
+
+// Skills
+const skillsGrid = node('div', '', 'cards-2')
+;(data.skills || []).forEach((skill, idx) => {
+  const card = node('div', '', 'blueprint-plate skill-card')
+  const head = node('div', '', 'skill-head')
+  head.append(
+    node('h3', (skill.category || '').toUpperCase(), 'mono-title'),
+    node('span', `SET_0${idx + 1}`, 'mono-code')
+  )
+  card.append(...corners(), head, chips((skill.items || []).map(it => it.name)))
+  skillsGrid.append(markReveal(card, idx))
+})
+byId('skills-body').append(skillsGrid)
+
+// Experience timeline
+const expLine = node('div', '', 'timeline')
+;[...(data.experience || [])].reverse().forEach((job, idx) => {
+  const meta = `${job.start || ''} // ${job.end || ''}  —  ${job.org || ''}`
+  expLine.append(timelineEntry(meta, job.role || '', job.description || '', idx))
+})
+byId('experience-body').append(expLine)
+
+// Education
+const eduGrid = node('div', '', 'cards-2')
+;(data.education || []).forEach((school, idx) => {
+  const card = node('div', '', 'blueprint-plate edu-card')
+  card.append(...corners(), node('div', school.period || '', 'mono-meta'))
+  const bits = []
+  if (school.status) bits.push(school.status)
+  if (school.gpa) bits.push(`GPA: ${school.gpa}`)
+  if (bits.length) card.append(node('div', bits.join(' · '), 'edu-accent'))
+  card.append(
+    node('h3', school.institution || '', 'edu-title'),
+    node('p', (school.program || '').toUpperCase(), 'mono-sub'),
+    node('p', school.description || '', 'card-desc')
+  )
+  eduGrid.append(markReveal(card, idx))
+})
+byId('education-body').append(eduGrid)
+
+// Achievements (hidden if empty)
+const achList = data.achievements || []
+byId('achievements').hidden = !achList.length
+if (achList.length) {
+  const achGrid = node('div', '', 'cards-3')
+  achList.forEach((award, idx) => {
+    const card = node('div', '', 'blueprint-plate edu-card')
+    card.append(
+      ...corners(),
+      icon('award', 'award-icon'),
+      node('div', `${award.date || ''}${award.org ? ' — ' + award.org : ''}`, 'mono-meta'),
+      node('h3', award.title || award.name || '', 'card-title'),
+      node('p', award.description || '', 'card-desc')
+    )
+    achGrid.append(markReveal(card, idx))
+  })
+  byId('awards').append(achGrid)
+}
+
+// Contact
+const contactBody = byId('contact-body')
+contactBody.append(node('p', contact.note || 'Mari berdiskusi dan membangun sesuatu yang bermanfaat bersama.', 'contact-note'))
+const contactGrid = node('div', '', 'contact-grid')
+const contactItems = [
+  { icon: 'mail', label: 'EMAIL', value: contact.email, href: contact.email ? 'mailto:' + contact.email : '', external: false },
+  { icon: 'github', label: 'GITHUB', value: 'github.com/zerone19', href: contact.github, external: true },
+  { icon: 'linkedin', label: 'LINKEDIN', value: 'Ascjul Nur Hidayah', href: contact.linkedin, external: true },
+  { icon: 'instagram', label: 'INSTAGRAM', value: '@asc_nasibungkus', href: contact.instagram, external: true },
+  { icon: 'facebook', label: 'FACEBOOK', value: 'Facebook Profile', href: contact.facebook, external: true },
+]
+contactItems.forEach((item, idx) => {
+  if (!item.href) return
+  const isSafe = item.external ? /^https?:\/\//i.test(item.href) : /^mailto:/i.test(item.href)
+  if (!isSafe) return
+  const card = node('a', '', 'blueprint-plate contact-card')
+  card.href = item.href
+  if (item.external) {
+    card.target = '_blank'
+    card.rel = 'noopener noreferrer'
+  }
+  const textWrap = node('div', '', 'contact-text')
+  textWrap.append(node('div', item.label, 'mono-code'), node('div', item.value, 'contact-value'))
+  const arrow = node('span', item.external ? '↗' : '→', 'contact-arrow')
+  arrow.setAttribute('aria-hidden', 'true')
+  card.append(...corners(), icon(item.icon, 'contact-icon'), textWrap, arrow)
+  contactGrid.append(markReveal(card, idx))
+})
+contactBody.append(contactGrid)
+
+// Dialog & Media
+const dialog = document.querySelector('dialog')
+dialog.addEventListener('close', () => byId('preview').replaceChildren())
+
+function mediaNode(item, addScanlines = false) {
+  const wrap = node('div', '', 'media-frame')
+  const inner = node('div', '', 'media-inner')
+  const type = item.mediaType || 'image'
+  const validImg = /^https?:\/\//i.test(item.image || '') || item.image === 'assets/img/brand-logo.svg'
+
+  if (!validImg) {
+    const label = item.tags?.[0] === 'React' ? '</>' : item.tags?.[0] === 'PostgreSQL' ? '{ SQL }' : (item.name || 'NO PREVIEW')
+    inner.append(node('div', label, 'art'))
+  } else if (type === 'pdf') {
+    inner.append(pdfPreview(item))
   } else {
-    init();
+    const btn = node('button', '', 'media-btn')
+    btn.type = 'button'
+    btn.setAttribute('aria-label', 'Pratinjau ' + (item.name || 'media'))
+    if (type === 'image') {
+      const img = node('img')
+      img.alt = item.name || ''
+      img.loading = 'lazy'
+      img.onerror = () => btn.replaceWith(node('div', 'IMG UNAVAILABLE', 'art art-sm'))
+      img.src = item.image
+      btn.append(img)
+    } else {
+      btn.append(node('span', '▶ PLAY VIDEO'))
+    }
+    const overlay = node('span', '', 'media-overlay')
+    overlay.setAttribute('aria-hidden', 'true')
+    overlay.append(node('span', type === 'video' ? 'PLAY VIDEO ↗' : 'VIEW IMAGE ↗', 'media-pill'))
+    btn.append(overlay)
+    btn.addEventListener('click', () => {
+      const view = node(type === 'video' ? 'video' : 'img')
+      if (type === 'video') view.controls = true
+      view.alt = item.name || ''
+      view.src = item.image
+      byId('preview').replaceChildren(view)
+      dialog.showModal()
+    })
+    inner.append(btn)
   }
-})();
+
+  if (addScanlines) {
+    const scan = node('div', '', 'scanlines')
+    scan.setAttribute('aria-hidden', 'true')
+    inner.append(scan)
+  }
+  wrap.append(inner)
+  return wrap
+}
+
+function skeletonGrid(isProject) {
+  const count = isProject ? 2 : 3
+  const grid = node('div', '', isProject ? 'cards-2' : 'cards-3')
+  grid.setAttribute('aria-hidden', 'true')
+  for (let i = 0; i < count; i++) {
+    const card = node('div', '', 'skeleton-card' + (isProject ? '' : ' skeleton-cert'))
+    const media = node('div', '', 'skel-media')
+    const body = node('div', '', 'skel-body')
+    body.append(
+      node('div', '', 'skel-line skel-title'),
+      node('div', '', 'skel-line'),
+      node('div', '', 'skel-line skel-short')
+    )
+    card.append(media, body)
+    grid.append(card)
+  }
+  return grid
+}
+
+function projectCard(item, idx = 0) {
+  const card = node('article', '', 'project-card')
+  const statusText = (item.status || 'ACTIVE').replaceAll('_', ' ')
+  const badgeCls = item.status === 'ARCHIVED'
+    ? 'status-badge badge-yellow'
+    : item.status === 'PLANNED'
+      ? 'status-badge badge-muted'
+      : 'status-badge badge-cyan'
+  const badgeLabel = item.featured ? `FEATURED · ${statusText}` : statusText
+  card.append(node('div', badgeLabel, badgeCls))
+  card.append(mediaNode(item, true))
+
+  const body = node('div', '', 'card-body')
+  body.append(
+    node('h3', (item.name || '').toUpperCase(), 'card-title-lg'),
+    node('p', item.description || '', 'card-desc'),
+    chips(item.tags || [], true)
+  )
+
+  const actions = node('div', '', 'card-actions')
+  const srcLink = extLink('SOURCE', item.github, 'btn-outline-sm')
+  const demoLink = extLink('LIVE DEMO', item.demo, 'btn-cyan-sm')
+  if (srcLink) actions.append(srcLink)
+  if (demoLink) actions.append(demoLink)
+  if (actions.childElementCount) body.append(actions)
+
+  card.append(body)
+  return markReveal(card, idx)
+}
+
+function certificateCard(item, idx = 0) {
+  const card = node('article', '', 'cert-card')
+  card.append(mediaNode(item, false))
+
+  const body = node('div', '', 'card-body')
+  body.append(
+    node('h3', item.name || '', 'card-title'),
+    node('p', item.issuer || '', 'mono-sub')
+  )
+  const meta = [item.date || '']
+  if (item.credentialId) meta.push('ID: ' + item.credentialId)
+  if (meta.filter(Boolean).length) body.append(node('p', meta.filter(Boolean).join(' · '), 'mono-code'))
+  if (item.description) body.append(node('p', item.description, 'card-desc'))
+
+  const verify = extLink('VERIFY ↗', item.verifyUrl, 'verify-link')
+  if (verify) {
+    const actions = node('div', '', 'card-actions')
+    actions.append(verify)
+    body.append(actions)
+  }
+
+  card.append(body)
+  return markReveal(card, idx)
+}
+
+async function collection(id, fetchItems, fallback) {
+  const root = byId(id)
+  const isProject = id === 'work'
+  root.replaceChildren(skeletonGrid(isProject))
+
+  const result = await fetchItems()
+  const items = result ?? fallback
+  root.replaceChildren()
+
+  if (result === null) {
+    const notice = node('div', '', 'notice-bar')
+    if (isProject) notice.append(node('span', 'PRATINJAU LOKAL // TIGA KOMPONEN PROJECT ARONA', 'mono-code'))
+    const retry = node('button', 'COBA LAGI', 'btn-cyan-sm')
+    retry.type = 'button'
+    retry.onclick = () => collection(id, fetchItems, fallback)
+    notice.append(retry)
+    root.append(notice)
+  }
+
+  if (!items.length) {
+    root.append(node('p', result ? 'BELUM ADA ENTRI.' : 'DATA BELUM DAPAT DIMUAT.', 'mono-code empty-note'))
+    return
+  }
+
+  const grid = node('div', '', isProject ? 'cards-2' : 'cards-3')
+  items.forEach((item, idx) => {
+    grid.append(isProject ? projectCard(item, idx) : certificateCard(item, idx))
+  })
+  root.append(grid)
+}
+
+collection('work', fetchProjects, data.projects)
+collection('credentials', fetchCertificates, data.certificates)
+
+// Theme toggle
+const theme = byId('theme')
+function setTheme(dark) {
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  theme.setAttribute('aria-pressed', String(dark))
+  theme.setAttribute('aria-label', dark ? 'Mode terang' : 'Mode gelap')
+  theme.querySelector('use').setAttribute('href', dark ? '#sun' : '#moon')
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#08141e' : '#f5fafe'
+}
+setTheme(document.documentElement.dataset.theme === 'dark')
+theme.onclick = () => {
+  setTheme(theme.getAttribute('aria-pressed') !== 'true')
+  try { localStorage.setItem('arona-theme', document.documentElement.dataset.theme) } catch {}
+}
+
+// Nav scroll-spy & GPU-composited scroll progress bar
+const navLinks = [...byId('nav').querySelectorAll('a')]
+const scrollBar = byId('scroll-bar')
+
+function updateScrollUI() {
+  const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight)
+  const progress = Math.min(1, Math.max(0, window.scrollY / maxScroll))
+  if (scrollBar && !reduceMotion) {
+    scrollBar.style.transform = `scaleX(${progress.toFixed(4)})`
+  }
+
+  const bottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
+  const current = bottom
+    ? navLinks.at(-1)
+    : navLinks.findLast(link => {
+        const target = document.querySelector(link.hash)
+        return target && target.getBoundingClientRect().top <= 140
+      }) || navLinks[0]
+  if (!current || current.hasAttribute('aria-current')) return
+  for (const link of navLinks) link.removeAttribute('aria-current')
+  current.setAttribute('aria-current', 'location')
+}
+document.addEventListener('scroll', updateScrollUI, { passive: true })
+document.addEventListener('DOMContentLoaded', updateScrollUI)
+
+// Mobile navigation drawer
+const menu = byId('menu')
+function toggle(open) {
+  menu.setAttribute('aria-expanded', String(open))
+  byId('nav').classList.toggle('open', open)
+  document.documentElement.classList.toggle('menu-open', open)
+}
+menu.onclick = () => {
+  const open = menu.getAttribute('aria-expanded') !== 'true'
+  toggle(open)
+  if (open) navLinks[0].focus()
+}
+for (const navLink of navLinks) {
+  navLink.addEventListener('click', () => toggle(false))
+}
+document.addEventListener('click', event => {
+  if (!menu.contains(event.target) && !byId('nav').contains(event.target)) toggle(false)
+})
+document.addEventListener('focusin', event => {
+  if (!event.target.closest('header')) toggle(false)
+})
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+    toggle(false)
+    menu.focus()
+  }
+})

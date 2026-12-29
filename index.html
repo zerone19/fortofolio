@@ -1,203 +1,210 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
   <meta charset="utf-8">
-  <meta content="width=device-width, initial-scale=1.0" name="viewport">
-
-  <!-- ===================== SEO / META ===================== -->
-  <title id="doc-title">ASCJUL NUR HIDAYAH — Developer & Programmer</title>
-  <meta name="description" content="Personal portfolio of Ascjul Nur Hidayah, a Sistem & Teknologi Informasi student and developer exploring software development, web technologies, backend, databases, and DevOps tooling.">
-  <meta name="author" content="Ascjul Nur Hidayah">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ascjul Nur Hidayah — Developer &amp; Programmer</title>
+  <meta name="description" content="Portofolio Ascjul Nur Hidayah, mahasiswa Sistem & Teknologi Informasi di Kendari. Lihat proyek web, pengalaman, dan sertifikat.">
   <meta name="theme-color" content="#f5fafe">
-  <!-- Open Graph -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="ASCJUL NUR HIDAYAH — Developer & Programmer">
-  <meta property="og:description" content="Personal portfolio of Ascjul Nur Hidayah — Sistem & Teknologi Informasi student and developer.">
-  <!-- TODO: ADD og:image -> letakkan file di public/og-cover.png lalu ganti baris di bawah -->
-  <meta property="og:image" content="public/og-cover.png">
-  <meta property="og:url" content="https://your-domain.example.com">
-  <!-- Twitter -->
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="ASCJUL NUR HIDAYAH — Developer & Programmer">
-  <meta name="twitter:description" content="Personal portfolio of Ascjul Nur Hidayah — Sistem & Teknologi Informasi student and developer.">
-
-  <!-- ===================== FAVICON (inline SVG, blueprint motif) ===================== -->
+  <meta property="og:title" content="Ascjul Nur Hidayah — Developer &amp; Programmer">
+  <meta property="og:description" content="Proyek, pengalaman, dan perjalanan belajar pengembang dari Kendari.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230e0e0e'/><rect x='6' y='6' width='20' height='20' fill='none' stroke='%232ac7fb' stroke-width='2'/><rect x='6' y='6' width='4' height='4' fill='%23ffde59'/></svg>">
-
-  <!-- ===================== FONTS ===================== -->
-  <link href="https://fonts.googleapis.com" rel="preconnect">
-  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
-  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&family=Sora:wght@400;700;800&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap&icon_names=alternate_email,code,emoji_events,forum,link,menu,photo_camera,terminal,work" rel="stylesheet">
-
-  <!-- ===================== THEME MOTIFS (Tailwind build output) ===================== -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" crossorigin href="https://fonts.gstatic.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;family=Sora:wght@400;600;700;800&amp;display=swap">
+  <script>try { if (localStorage.getItem('arona-theme') === 'dark') document.documentElement.dataset.theme = 'dark' } catch {}</script>
   <link rel="stylesheet" href="assets/css/site.css">
-  <link rel="stylesheet" href="assets/css/media-modal.css">
+  <script type="module" src="assets/js/main.js"></script>
 </head>
+<body class="greeble-grid">
+  <a class="skip" href="#home">Langsung ke konten</a>
 
-<body class="bg-surface text-on-surface antialiased overflow-x-hidden selection:bg-blueprint-cyan selection:text-on-primary-fixed greeble-grid">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <filter id="arona-on-dark" color-interpolation-filters="sRGB">
+      <feColorMatrix in="SourceGraphic" type="matrix" values="
+        0  0  0 0 1
+        0  0  0 0 1
+        0  0  0 0 1
+       -2 -2 -2 1 0" result="lettering"/>
+      <feComposite in="lettering" in2="SourceGraphic" operator="atop"/>
+    </filter>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="1"/><path d="m3 6 9 7 9-7"/></symbol>
+    <symbol id="code" viewBox="0 0 24 24"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></symbol>
+    <symbol id="terminal" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6m8 14h8"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></symbol>
+    <symbol id="github" viewBox="0 0 24 24"><path d="M9 22v-3c0-1 .3-1.6 1-2-4-.4-7-2-7-7 0-1.4.5-2.6 1.5-3.6C4 5 4 4 4.5 2.5 6 2.6 7.3 3 9 4c2-.5 4-.5 6 0 1.7-1 3-1.4 4.5-1.5.5 1.5.5 2.5 0 3.9 1 1 1.5 2.2 1.5 3.6 0 5-3 6.6-7 7 .7.4 1 1 1 2v3M9 20c-5 1-4-3-7-3"/></symbol>
+    <symbol id="linkedin" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="2"/><path d="M7.5 10v7m4-7v7m0-4a3 3 0 0 1 6 0v4M7.5 7v.1"/></symbol>
+    <symbol id="instagram" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="4"/><circle cx="12" cy="12" r="4.5"/><path d="M17.5 6.5v.1"/></symbol>
+    <symbol id="facebook" viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></symbol>
+    <symbol id="award" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6m12 5h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22m7-7.34V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z"/></symbol>
+    <symbol id="menu-icon" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  </svg>
 
-  <!-- ===================== TOP NAVBAR ===================== -->
-  <nav class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl border-b border-neutral-border">
-    <div class="flex justify-between items-center px-margin-sm md:px-margin-lg h-20 max-w-[1440px] mx-auto">
-      <a href="#home" class="flex items-center gap-3" data-nav-link>
-        <img id="brand-text" alt="PROJECT : ARONA" class="h-8 w-auto max-w-[200px] object-contain" src="assets/img/brand-logo.svg">
+  <header>
+    <div class="wrap bar">
+      <a href="#home" class="brand" aria-label="Beranda Project Arona">
+        <img class="logo" src="assets/img/brand-logo.svg" width="1414" height="544" alt="Project Arona">
       </a>
-
-      <!-- Desktop nav -->
-      <div class="hidden md:flex items-center gap-8 font-label-caps text-label-caps">
-        <a data-nav-link href="#home" class="text-blueprint-cyan font-bold border-b-2 border-blueprint-cyan pb-1 hover:text-blueprint-cyan transition-colors duration-200">PROFILE</a>
-        <a data-nav-link href="#journey" class="text-on-surface-variant hover:text-blueprint-cyan transition-colors duration-200">JOURNEY</a>
-        <a data-nav-link href="#experience" class="text-on-surface-variant hover:text-blueprint-cyan transition-colors duration-200">EXPERIENCE</a>
-        <a data-nav-link href="#projects" class="text-on-surface-variant hover:text-blueprint-cyan transition-colors duration-200">PROJECTS</a>
-      </div>
-
-      <div class="flex items-center gap-4">
-        <a href="#contact" class="hidden md:inline-block bg-primary text-on-primary font-label-caps text-label-caps px-6 py-2 uppercase hover:-translate-y-[2px] transition-transform duration-200">CONNECT</a>
-        <!-- Mobile toggle -->
-        <button id="nav-toggle" class="md:hidden text-on-surface-variant" aria-label="Toggle menu">
-          <span class="material-symbols-outlined text-[28px]">menu</span>
+      <nav id="nav" aria-label="Navigasi utama">
+        <a href="#home" aria-current="location">PROFILE</a>
+        <a href="#journey">JOURNEY</a>
+        <a href="#experience">EXPERIENCE</a>
+        <a href="#projects">PROJECTS</a>
+        <a href="#certificates">CERTIFICATES</a>
+        <a class="mobile" href="#contact">CONNECT</a>
+      </nav>
+      <div class="actions">
+        <button id="theme" type="button" aria-label="Mode gelap" aria-pressed="false">
+          <svg aria-hidden="true"><use href="#moon"/></svg>
+        </button>
+        <a href="#contact" class="btn-solid desktop-only">CONNECT</a>
+        <button id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu navigasi">
+          <svg aria-hidden="true"><use href="#menu-icon"/></svg>
         </button>
       </div>
     </div>
+    <div class="scroll-progress" aria-hidden="true"><span id="scroll-bar"></span></div>
+  </header>
 
-    <!-- Mobile menu -->
-    <div id="mobile-menu" class="hidden md:hidden bg-surface border-b border-neutral-border px-margin-sm py-4 font-label-caps text-label-caps">
-      <div class="flex flex-col gap-4">
-        <a data-nav-link href="#home" class="text-blueprint-cyan">PROFILE</a>
-        <a data-nav-link href="#journey" class="text-on-surface-variant">JOURNEY</a>
-        <a data-nav-link href="#experience" class="text-on-surface-variant">EXPERIENCE</a>
-        <a data-nav-link href="#projects" class="text-on-surface-variant">PROJECTS</a>
+  <main class="wrap">
+    <section id="home" class="hero">
+      <div class="hero-copy">
+        <div class="status-ticker">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>STATUS: ACTIVE</span>
+          <span class="sep" aria-hidden="true">//</span>
+          <span>FIELD: SOFTWARE DEVELOPMENT</span>
+          <span class="sep" aria-hidden="true">//</span>
+          <span>LOCATION: <span id="location">KENDARI, INDONESIA</span></span>
+        </div>
+        <h1 id="hero-title">ASCJUL NUR HIDAYAH<span class="accent" id="role">DEVELOPER // PROGRAMMER</span></h1>
+        <p id="bio" class="hero-bio"></p>
+        <div class="hero-actions">
+          <a class="btn-cyan" href="#projects">
+            <svg aria-hidden="true"><use href="#terminal"/></svg>
+            <span>VIEW PROJECTS</span>
+          </a>
+          <a class="btn-ghost" href="#contact">
+            <svg aria-hidden="true"><use href="#link"/></svg>
+            <span>CONNECT</span>
+          </a>
+          <div id="social" class="social-box" aria-label="Tautan sosial"></div>
+        </div>
       </div>
-    </div>
-  </nav>
 
-  <main class="max-w-[1440px] mx-auto px-margin-sm md:px-margin-lg pt-32 pb-margin-lg">
-
-    <!-- ===================== HERO / PROFILE ===================== -->
-    <section id="home" class="grid grid-cols-1 md:grid-cols-12 gap-gutter mb-margin-lg items-center relative min-h-[60vh]">
-      <div id="hero-root" class="contents"></div>
+      <div class="hero-media">
+        <figure class="blueprint-plate portrait-plate">
+          <div class="corner-tl" aria-hidden="true"></div>
+          <div class="corner-tr" aria-hidden="true"></div>
+          <div class="corner-bl" aria-hidden="true"></div>
+          <div class="corner-br" aria-hidden="true"></div>
+          <div class="portrait-frame">
+            <span class="frame-tag" aria-hidden="true">UNIT // 595×842</span>
+            <img src="assets/img/hero-photo.svg" alt="Ascjul Nur Hidayah" width="794" height="1123" fetchpriority="high">
+            <figcaption class="profile-badge">PROFILE_LOADED</figcaption>
+          </div>
+        </figure>
+      </div>
     </section>
 
-    <!-- ===================== ABOUT ===================== -->
-    <section id="about" class="mb-margin-lg scroll-mt-24">
-      <div class="flex justify-between items-end mb-8 border-b border-outline-variant pb-2">
-        <h2 class="font-headline-md text-headline-md text-on-surface">ABOUT // PROFILE</h2>
-        <span class="font-label-caps text-label-caps text-outline">DATA_SET_00</span>
+    <section id="about">
+      <div class="sec-head">
+        <h2>ABOUT // PROFILE</h2>
+        <span class="sec-code">DATA_SET_00</span>
       </div>
       <div id="about-body"></div>
     </section>
 
-    <!-- ===================== JOURNEY ===================== -->
-    <section id="journey" class="mb-margin-lg scroll-mt-24">
-      <div class="flex justify-between items-end mb-8 border-b border-outline-variant pb-2">
-        <h2 class="font-headline-md text-headline-md text-on-surface">JOURNEY</h2>
-        <span class="font-label-caps text-label-caps text-outline">TRACE_01</span>
+    <section id="journey">
+      <div class="sec-head">
+        <h2>JOURNEY</h2>
+        <span class="sec-code">TRACE_01</span>
       </div>
       <div id="journey-body"></div>
     </section>
 
-    <!-- ===================== SKILLS ===================== -->
-    <section id="skills" class="mb-margin-lg scroll-mt-24">
-      <div class="flex justify-between items-end mb-8 border-b border-outline-variant pb-2">
-        <h2 class="font-headline-md text-headline-md text-on-surface">TECH STACK</h2>
-        <span class="font-label-caps text-label-caps text-outline">DATA_SET_02</span>
+    <section id="skills">
+      <div class="sec-head">
+        <h2>TECH STACK</h2>
+        <span class="sec-code">DATA_SET_02</span>
       </div>
       <div id="skills-body"></div>
     </section>
 
-    <!-- ===================== PROJECTS ===================== -->
-    <section id="projects" class="mb-margin-lg scroll-mt-24">
-      <div class="flex justify-between items-end mb-8 border-b border-outline-variant pb-2">
-        <h2 class="font-headline-md text-headline-md text-on-surface">PROJECTS</h2>
-        <span class="font-label-caps text-label-caps text-outline">DATA_SET_03</span>
+    <section id="projects">
+      <div class="sec-head">
+        <h2>PROJECTS</h2>
+        <span class="sec-code">DATA_SET_03</span>
       </div>
-      <div id="projects-body"></div>
+      <div id="work" aria-live="polite"></div>
     </section>
 
-    <!-- ===================== EXPERIENCE ===================== -->
-    <section id="experience" class="mb-margin-lg scroll-mt-24">
-      <div class="flex justify-between items-end mb-8 border-b border-outline-variant pb-2">
-        <h2 class="font-headline-md text-headline-md text-on-surface">EXPERIENCE</h2>
-        <span class="font-label-caps text-label-caps text-outline">DATA_SET_04</span>
+    <section id="experience">
+      <div class="sec-head">
+        <h2>EXPERIENCE</h2>
+        <span class="sec-code">DATA_SET_04</span>
       </div>
       <div id="experience-body"></div>
     </section>
 
-    <!-- ===================== EDUCATION ===================== -->
-    <section id="education" class="mb-margin-lg scroll-mt-24">
-      <div class="flex justify-between items-end mb-8 border-b border-outline-variant pb-2">
-        <h2 class="font-headline-md text-headline-md text-on-surface">EDUCATION</h2>
-        <span class="font-label-caps text-label-caps text-outline">DATA_SET_05</span>
+    <section id="education">
+      <div class="sec-head">
+        <h2>EDUCATION</h2>
+        <span class="sec-code">DATA_SET_05</span>
       </div>
       <div id="education-body"></div>
     </section>
 
-    <!-- ===================== CERTIFICATES ===================== -->
-    <section id="certificates" class="mb-margin-lg scroll-mt-24">
-      <div class="flex justify-between items-end mb-8 border-b border-outline-variant pb-2">
-        <h2 class="font-headline-md text-headline-md text-on-surface">CERTIFICATES</h2>
-        <span class="font-label-caps text-label-caps text-outline">DATA_SET_06</span>
+    <section id="certificates">
+      <div class="sec-head">
+        <h2>CERTIFICATES</h2>
+        <span class="sec-code">DATA_SET_06</span>
       </div>
-      <div id="certificates-body"></div>
+      <div id="credentials" aria-live="polite"></div>
     </section>
 
-    <!-- ===================== ACHIEVEMENTS (auto-hidden if empty) ===================== -->
-    <section id="achievements" class="mb-margin-lg scroll-mt-24">
-      <div class="flex justify-between items-end mb-8 border-b border-outline-variant pb-2">
-        <h2 class="font-headline-md text-headline-md text-on-surface">ACHIEVEMENTS</h2>
-        <span class="font-label-caps text-label-caps text-outline">DATA_SET_07</span>
+    <section id="achievements" hidden>
+      <div class="sec-head">
+        <h2>ACHIEVEMENTS</h2>
+        <span class="sec-code">DATA_SET_07</span>
       </div>
-      <div id="achievements-body"></div>
+      <div id="awards"></div>
     </section>
 
-    <!-- ===================== CONTACT ===================== -->
-    <section id="contact" class="mb-margin-lg scroll-mt-24">
-      <div class="flex justify-between items-end mb-8 border-b border-outline-variant pb-2">
-        <h2 class="font-headline-md text-headline-md text-on-surface">CONTACT</h2>
-        <span class="font-label-caps text-label-caps text-outline">DATA_SET_08</span>
+    <section id="contact">
+      <div class="sec-head">
+        <h2>CONNECT</h2>
+        <span class="sec-code">DATA_SET_08</span>
       </div>
       <div id="contact-body"></div>
     </section>
 
+    <noscript>
+      <p class="noscript-note">Aktifkan JavaScript untuk menampilkan data portofolio.</p>
+    </noscript>
   </main>
 
-  <!-- ===================== FOOTER ===================== -->
-  <footer class="w-full py-12 bg-surface border-t border-neutral-border">
-    <div class="flex flex-col md:flex-row justify-between items-center px-margin-sm md:px-margin-lg max-w-[1440px] mx-auto gap-gutter">
-      <div class="font-label-caps text-label-caps text-secondary">
-        ©<span id="year">2026</span> <span id="brand-footer">PROJECT : ARONA</span> // ALL RIGHTS RESERVED
-      </div>
-      <div class="flex gap-6 font-label-sm text-label-sm">
-        <a class="text-outline hover:text-blueprint-cyan transition-colors duration-200" href="#home">PROFILE</a>
-        <a class="text-outline hover:text-blueprint-cyan transition-colors duration-200" href="#projects">PROJECTS</a>
-        <a class="text-outline hover:text-blueprint-cyan transition-colors duration-200" href="#contact">CONTACT</a>
-        <a class="text-outline hover:text-blueprint-cyan transition-colors duration-200" href="#" id="doc-top">↑ TOP</a>
+  <footer>
+    <div class="wrap foot">
+      <span id="copyright" class="foot-copy"></span>
+      <div class="foot-links">
+        <a href="#home">PROFILE</a>
+        <a href="#projects">PROJECTS</a>
+        <a href="#contact">CONNECT</a>
+        <a href="#home">↑ TOP</a>
       </div>
     </div>
   </footer>
 
-  <noscript>
-    <div style="padding:2rem;text-align:center;font-family:monospace;color:#006684;">
-      This portfolio requires JavaScript to render content from its data file.
-      Please enable JavaScript, or edit <code>assets/js/data.js</code> and serve the folder.
-    </div>
-  </noscript>
-
-  <!-- ===================== SCRIPTS ===================== -->
-  <script src="assets/js/data.js"></script>
-  <script type="module" src="assets/js/api.js"></script>
-  <script type="module" src="assets/js/main.js"></script>
-  <script>
-    // Brand footer from data (graceful if data missing)
-    (function () {
-      var P = window.PORTFOLIO || {};
-      var b = (P.brand) || "PROJECT : ARONA";
-      var f = document.getElementById("brand-footer");
-      if (f) f.textContent = b;
-      var dt = document.getElementById("doc-title");
-      if (dt && P.profile) dt.textContent = (P.profile.name || "Portfolio") + " — Developer Portfolio";
-    })();
-  </script>
+  <dialog aria-label="Pratinjau media">
+    <form method="dialog">
+      <button type="submit" class="btn-cyan">CLOSE ✕</button>
+    </form>
+    <div id="preview"></div>
+  </dialog>
 </body>
 </html>

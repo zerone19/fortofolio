@@ -1,25 +1,17 @@
 {
   "name": "personal-developer-portfolio",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Personal developer portfolio — static, frontend-only. PRD/MVP compliant, built with Stitch 'Kinetic Blueprint Light' template assets (placeholders).",
+  "type": "module",
   "scripts": {
-    "dev": "npx --yes serve -l 3000 .",
-    "start": "npx --yes serve -l 3000 .",
-    "build": "npx --yes tailwindcss -i ./assets/css/input.css -o ./assets/css/site.css --minify",
-    "watch": "npx --yes tailwindcss -i ./assets/css/input.css -o ./assets/css/site.css --watch",
-    "preview": "npm run dev"
-  },
-  "devDependencies": {
-    "tailwindcss": "^3.4.0"
-  },
-  "keywords": [
-    "portfolio",
-    "developer",
-    "static-site"
-  ],
-  "license": "MIT",
-  "dependencies": {
-    "@supabase/supabase-js": "^2.112.3"
+    "setup:pdf": "npm install --no-save --ignore-scripts --omit=optional --no-audit --no-fund pdfjs-dist@6.5.438",
+    "build": "node scripts/build.js",
+    "build:all": "npm run build && npm --prefix admin run build",
+    "dev": "npm run build && python3 -m http.server 3000 --bind 127.0.0.1 --directory dist",
+    "start": "npm run dev",
+    "preview": "npm run dev",
+    "db:check": "node scripts/check-db.js",
+    "db:prepare": "node scripts/prepare-db.js",
+    "test": "node --test"
   }
 }

@@ -15,25 +15,3 @@ CREATE POLICY "Public read portfolio-assets"
 ON storage.objects FOR SELECT
 TO anon, authenticated
 USING (bucket_id = 'portfolio-assets');
-
--- Authenticated upload
-DROP POLICY IF EXISTS "Authenticated upload portfolio-assets" ON storage.objects;
-CREATE POLICY "Authenticated upload portfolio-assets"
-ON storage.objects FOR INSERT
-TO authenticated
-WITH CHECK (bucket_id = 'portfolio-assets');
-
--- Authenticated update
-DROP POLICY IF EXISTS "Authenticated update portfolio-assets" ON storage.objects;
-CREATE POLICY "Authenticated update portfolio-assets"
-ON storage.objects FOR UPDATE
-TO authenticated
-USING (bucket_id = 'portfolio-assets')
-WITH CHECK (bucket_id = 'portfolio-assets');
-
--- Authenticated delete
-DROP POLICY IF EXISTS "Authenticated delete portfolio-assets" ON storage.objects;
-CREATE POLICY "Authenticated delete portfolio-assets"
-ON storage.objects FOR DELETE
-TO authenticated
-USING (bucket_id = 'portfolio-assets');

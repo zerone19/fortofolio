@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 720 600" fill="none">
+  <defs>
+    <pattern id="matrix" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="#20bdf6" opacity=".35"/>
+    </pattern>
+    <g id="bus" stroke="#25c4fa" stroke-width="1.7" stroke-linejoin="round">
+      <path d="M251 185L164 98H93M227 196l-61-61H64M225 208l-60-60h-39M208 224h-46l-40-40H83M200 253h-77l-40-40H48M194 264H92l-37-37H28M187 280H97l-18-18H63M186 302H27M186 320H87l-48 48M191 331H97l-29 29M200 361h-68l-52 52H39M218 394h-56l-76 76M237 411l-78 78h-30M250 440l-82 82"/>
+      <path stroke-width="5" d="M205 238h-54l-40-40H97M189 291H119l-13-13M192 346h-70l-58 58M221 407h-53l-42 42"/>
+      <g fill="#25c4fa" stroke="none">
+        <circle cx="93" cy="98" r="5"/><circle cx="64" cy="135" r="3"/><circle cx="126" cy="148" r="3"/><circle cx="83" cy="184" r="4"/><circle cx="48" cy="213" r="3"/><circle cx="28" cy="227" r="3"/><circle cx="63" cy="262" r="5"/><circle cx="27" cy="302" r="5"/><circle cx="39" cy="368" r="3"/><circle cx="68" cy="360" r="3"/><circle cx="39" cy="413" r="3"/><circle cx="86" cy="470" r="5"/><circle cx="129" cy="489" r="3"/><circle cx="168" cy="522" r="4"/>
+      </g>
+    </g>
+  </defs>
+  <circle cx="360" cy="300" r="286" fill="url(#matrix)"/>
+  <g opacity=".73"><use xlink:href="#bus"/><use xlink:href="#bus" transform="rotate(180 360 300)"/></g>
+  <g transform="translate(360 300) rotate(-32)">
+    <circle r="239" stroke="#25c4fa" stroke-width="2" stroke-dasharray="462 67 122 100"/>
+    <circle r="226" stroke="#ffca00" stroke-width="6" stroke-dasharray="170 540"/>
+    <circle r="218" stroke="#12bff7" stroke-width="2"/>
+    <circle r="207" stroke="#068cff" stroke-width="7" stroke-dasharray="207 77 6 14 6 340"/>
+    <circle r="196" stroke="#25c4fa" stroke-width="3" stroke-dasharray="3 10"/>
+    <circle cx="239" r="7" fill="#25c4fa"/><circle cx="-239" r="7" fill="#25c4fa"/>
+  </g>
+</svg>

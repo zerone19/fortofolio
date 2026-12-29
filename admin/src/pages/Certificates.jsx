@@ -1,9 +1,11 @@
+import { LoadError } from '../components/LoadError'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { db } from '../lib/supabase'
 
 export const Certificates = () => {
   const [certificates, setCertificates] = useState([])
+  const [loadError, setLoadError] = useState(null)
   const [loading, setLoading] = useState(true)
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [certToDelete, setCertToDelete] = useState(null)
@@ -14,10 +16,12 @@ export const Certificates = () => {
 
   const loadCertificates = async () => {
     try {
+      setLoadError(null)
       setLoading(true)
       const data = await db.certificates.getAll()
       setCertificates(data)
     } catch (error) {
+      setLoadError(error)
       console.error('Error loading certificates:', error)
     } finally {
       setLoading(false)
@@ -33,13 +37,13 @@ export const Certificates = () => {
     if (!certToDelete) return
 
     try {
+      // Delete from database
+      await db.certificates.delete(certToDelete.id)
+
       // Delete image from storage if exists
       if (certToDelete.image_url) {
         await db.storage.delete(certToDelete.image_url)
       }
-
-      // Delete from database
-      await db.certificates.delete(certToDelete.id)
 
       // Reload list
       await loadCertificates()
@@ -50,6 +54,8 @@ export const Certificates = () => {
       alert('Failed to delete certificate: ' + error.message)
     }
   }
+
+  if (loadError) return <LoadError error={loadError} retry={loadCertificates} />
 
   if (loading) {
     return (
@@ -62,7 +68,7 @@ export const Certificates = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap gap-4 justify-between items-center">
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900 font-display tracking-tighter">Certificates</h1>
           <p className="text-slate-500 mt-1">Manage your certificates and credentials</p>
@@ -79,7 +85,7 @@ export const Certificates = () => {
       </div>
 
       {/* Certificates Table */}
-      <div className="glass-panel rounded-lg overflow-hidden">
+      <div className="glass-panel rounded-lg overflow-x-auto">
         {certificates.length === 0 ? (
           <div className="text-center py-12">
             <p className="text-slate-500">No certificates found. Add your first certificate!</p>

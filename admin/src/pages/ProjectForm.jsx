@@ -1,5 +1,7 @@
+import { describeError } from '../lib/db-errors'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { validateEntry, validateFile } from '../lib/validation'
 import { db } from '../lib/supabase'
 
 export const ProjectForm = () => {
@@ -37,7 +39,7 @@ export const ProjectForm = () => {
     try {
       setInitialLoading(true)
       const data = await db.projects.getById(id)
-      setFormData(data)
+      setFormData({ ...data, tech_stack: data.tech_stack ?? [], description: data.description ?? '' })
       const url = data.thumbnail_url || ''
       const isVideo = /\.(mp4|webm|ogg)$/i.test(url)
       const isPdf = /\.pdf$/i.test(url)
@@ -52,9 +54,22 @@ export const ProjectForm = () => {
     }
   }
 
+  useEffect(() => {
+    if (imagePreview.url?.startsWith('blob:')) {
+      return () => URL.revokeObjectURL(imagePreview.url)
+    }
+  }, [imagePreview])
+
   const handleImageChange = (e) => {
     const file = e.target.files[0]
     if (file) {
+      try {
+        validateFile(file)
+      } catch (error) {
+        e.target.value = ''
+        alert(error.message)
+        return
+      }
       setImageFile(file)
       const isVideo = file.type.startsWith('video/')
       const isPdf = file.type === 'application/pdf'
@@ -82,14 +97,18 @@ export const ProjectForm = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (loading) return
     setLoading(true)
+    let uploaded
 
     try {
+      validateEntry(formData, imageFile)
       let thumbnailUrl = formData.thumbnail_url
 
       // Upload new image if selected
       if (imageFile) {
-        thumbnailUrl = await db.storage.upload(imageFile, 'projects')
+        uploaded = await db.storage.upload(imageFile, 'projects')
+        thumbnailUrl = uploaded
       }
 
       const projectData = {
@@ -107,8 +126,12 @@ export const ProjectForm = () => {
 
       navigate('/projects')
     } catch (error) {
+      // A rejected write leaves an orphan. Keep the file if the outcome is unknown.
+      if (uploaded && /^(23|22|42501|PGRST204|PGRST205)/.test(error.code)) {
+        await db.storage.delete(uploaded)
+      }
       console.error('Error saving project:', error)
-      alert('Failed to save project: ' + error.message)
+      alert('Failed to save project: ' + describeError(error))
     } finally {
       setLoading(false)
     }
@@ -136,8 +159,8 @@ export const ProjectForm = () => {
       <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 space-y-6">
         {/* Title */}
         <div>
-          <label className="block text-sm font-medium text-gray-700">Project Title *</label>
-          <input
+          <label htmlFor="project-title" className="block text-sm font-medium text-gray-700">Project Title *</label>
+          <input id="project-title"
             type="text"
             required
             value={formData.title}
@@ -149,8 +172,8 @@ export const ProjectForm = () => {
 
         {/* Slug */}
         <div>
-          <label className="block text-sm font-medium text-gray-700">Slug (Optional)</label>
-          <input
+          <label htmlFor="slug-optional" className="block text-sm font-medium text-gray-700">Slug (Optional)</label>
+          <input id="slug-optional"
             type="text"
             value={formData.slug}
             onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
@@ -161,8 +184,8 @@ export const ProjectForm = () => {
 
         {/* Description */}
         <div>
-          <label className="block text-sm font-medium text-gray-700">Description *</label>
-          <textarea
+          <label htmlFor="description" className="block text-sm font-medium text-gray-700">Description *</label>
+          <textarea id="description"
             required
             rows={4}
             value={formData.description}
@@ -174,7 +197,7 @@ export const ProjectForm = () => {
 
         {/* Thumbnail / Media */}
         <div>
-          <label className="block text-sm font-medium text-gray-700">Media (Image / Video / PDF) *</label>
+          <label htmlFor="media-image-video-pdf" className="block text-sm font-medium text-gray-700">Media (Image / Video / PDF) *</label>
           <div className="mt-2 flex items-center gap-6">
             {imagePreview ? (
               imagePreview.type === 'video' ? (
@@ -205,9 +228,9 @@ export const ProjectForm = () => {
               </div>
             )}
             <div>
-              <input
+              <input id="media-image-video-pdf"
                 type="file"
-                accept="image/*,video/*,application/pdf"
+                accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,application/pdf"
                 onChange={handleImageChange}
                 className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20"
               />
@@ -218,9 +241,9 @@ export const ProjectForm = () => {
 
         {/* Tech Stack */}
         <div>
-          <label className="block text-sm font-medium text-gray-700">Tech Stack *</label>
+          <label htmlFor="tech-stack" className="block text-sm font-medium text-gray-700">Tech Stack *</label>
           <div className="mt-1 flex gap-2">
-            <input
+            <input id="tech-stack"
               type="text"
               value={techInput}
               onChange={(e) => setTechInput(e.target.value)}
@@ -258,8 +281,8 @@ export const ProjectForm = () => {
         {/* Links */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700">GitHub URL</label>
-            <input
+            <label htmlFor="github-url" className="block text-sm font-medium text-gray-700">GitHub URL</label>
+            <input id="github-url"
               type="url"
               value={formData.github_url || ''}
               onChange={(e) => setFormData({ ...formData, github_url: e.target.value })}
@@ -269,8 +292,8 @@ export const ProjectForm = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">Live Demo URL</label>
-            <input
+            <label htmlFor="live-demo-url" className="block text-sm font-medium text-gray-700">Live Demo URL</label>
+            <input id="live-demo-url"
               type="url"
               value={formData.demo_url || ''}
               onChange={(e) => setFormData({ ...formData, demo_url: e.target.value })}
@@ -283,8 +306,8 @@ export const ProjectForm = () => {
         {/* Status & Options */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700">Status</label>
-            <select
+            <label htmlFor="status" className="block text-sm font-medium text-gray-700">Status</label>
+            <select id="status"
               value={formData.status}
               onChange={(e) => setFormData({ ...formData, status: e.target.value })}
               className="mt-1 block w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary"
@@ -297,8 +320,8 @@ export const ProjectForm = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">Project Date</label>
-            <input
+            <label htmlFor="project-date" className="block text-sm font-medium text-gray-700">Project Date</label>
+            <input id="project-date"
               type="date"
               value={formData.project_date || ''}
               onChange={(e) => setFormData({ ...formData, project_date: e.target.value })}
@@ -307,8 +330,8 @@ export const ProjectForm = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">Sort Order</label>
-            <input
+            <label htmlFor="sort-order" className="block text-sm font-medium text-gray-700">Sort Order</label>
+            <input id="sort-order"
               type="number"
               value={formData.sort_order || 0}
               onChange={(e) => setFormData({ ...formData, sort_order: parseInt(e.target.value) || 0 })}

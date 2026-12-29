@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { Layout } from './components/Layout'
@@ -11,90 +11,19 @@ import { CertificateForm } from './pages/CertificateForm'
 
 function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename="/admin">
       <AuthProvider>
         <Routes>
-          {/* Public Route */}
           <Route path="/login" element={<Login />} />
-
-          {/* Protected Routes */}
-          <Route
-            path="/dashboard"
-            element={
-              <ProtectedRoute>
-                <Layout>
-                  <Dashboard />
-                </Layout>
-              </ProtectedRoute>
-            }
-          />
-
-          {/* Projects Routes */}
-          <Route
-            path="/projects"
-            element={
-              <ProtectedRoute>
-                <Layout>
-                  <Projects />
-                </Layout>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/projects/new"
-            element={
-              <ProtectedRoute>
-                <Layout>
-                  <ProjectForm />
-                </Layout>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/projects/edit/:id"
-            element={
-              <ProtectedRoute>
-                <Layout>
-                  <ProjectForm />
-                </Layout>
-              </ProtectedRoute>
-            }
-          />
-
-          {/* Certificates Routes */}
-          <Route
-            path="/certificates"
-            element={
-              <ProtectedRoute>
-                <Layout>
-                  <Certificates />
-                </Layout>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/certificates/new"
-            element={
-              <ProtectedRoute>
-                <Layout>
-                  <CertificateForm />
-                </Layout>
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/certificates/edit/:id"
-            element={
-              <ProtectedRoute>
-                <Layout>
-                  <CertificateForm />
-                </Layout>
-              </ProtectedRoute>
-            }
-          />
-
-          {/* Default Redirect */}
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route element={<ProtectedRoute><Layout><Outlet /></Layout></ProtectedRoute>}>
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/projects" element={<Projects />} />
+            <Route path="/projects/new" element={<ProjectForm />} />
+            <Route path="/projects/edit/:id" element={<ProjectForm />} />
+            <Route path="/certificates" element={<Certificates />} />
+            <Route path="/certificates/new" element={<CertificateForm />} />
+            <Route path="/certificates/edit/:id" element={<CertificateForm />} />
+          </Route>
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </AuthProvider>

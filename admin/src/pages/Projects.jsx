@@ -1,9 +1,11 @@
+import { LoadError } from '../components/LoadError'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { db } from '../lib/supabase'
 
 export const Projects = () => {
   const [projects, setProjects] = useState([])
+  const [loadError, setLoadError] = useState(null)
   const [loading, setLoading] = useState(true)
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [projectToDelete, setProjectToDelete] = useState(null)
@@ -14,10 +16,12 @@ export const Projects = () => {
 
   const loadProjects = async () => {
     try {
+      setLoadError(null)
       setLoading(true)
       const data = await db.projects.getAll()
       setProjects(data)
     } catch (error) {
+      setLoadError(error)
       console.error('Error loading projects:', error)
     } finally {
       setLoading(false)
@@ -33,13 +37,13 @@ export const Projects = () => {
     if (!projectToDelete) return
 
     try {
+      // Delete from database
+      await db.projects.delete(projectToDelete.id)
+
       // Delete image from storage if exists
       if (projectToDelete.thumbnail_url) {
         await db.storage.delete(projectToDelete.thumbnail_url)
       }
-
-      // Delete from database
-      await db.projects.delete(projectToDelete.id)
 
       // Reload list
       await loadProjects()
@@ -67,6 +71,8 @@ export const Projects = () => {
     return 'image'
   }
 
+  if (loadError) return <LoadError error={loadError} retry={loadProjects} />
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -78,7 +84,7 @@ export const Projects = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap gap-4 justify-between items-center">
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900 font-display tracking-tighter">Projects</h1>
           <p className="text-slate-500 mt-1">Manage your portfolio projects</p>
@@ -95,7 +101,7 @@ export const Projects = () => {
       </div>
 
       {/* Projects Table */}
-      <div className="glass-panel rounded-lg overflow-hidden">
+      <div className="glass-panel rounded-lg overflow-x-auto">
         {projects.length === 0 ? (
           <div className="text-center py-12">
             <p className="text-slate-500">No projects found. Add your first project!</p>

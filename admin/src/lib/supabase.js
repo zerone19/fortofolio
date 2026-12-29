@@ -1,13 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
-
-if (!supabaseUrl || !supabaseAnonKey) {
-  console.warn('Supabase URL or Anon Key is missing. Check your .env file.')
-}
-
-export const supabase = createClient(supabaseUrl || '', supabaseAnonKey || '')
+export const supabase = createClient(__SUPABASE_CONFIG__.url, __SUPABASE_CONFIG__.anonKey)
 
 // Storage bucket name
 export const STORAGE_BUCKET = 'portfolio-assets'
@@ -62,6 +55,8 @@ export const db = {
         .from('projects')
         .delete()
         .eq('id', id)
+        .select('id')
+        .single()
       if (error) throw error
       return true
     },
@@ -115,6 +110,8 @@ export const db = {
         .from('certificates')
         .delete()
         .eq('id', id)
+        .select('id')
+        .single()
       if (error) throw error
       return true
     },
@@ -142,9 +139,12 @@ export const db = {
 
     delete: async (url) => {
       try {
-        const path = url.split(`${STORAGE_BUCKET}/`)[1]
-        if (path) {
-          await supabase.storage.from(STORAGE_BUCKET).remove([path])
+        const base = supabase.storage.from(STORAGE_BUCKET).getPublicUrl('').data.publicUrl
+        if (!url.startsWith(base)) return
+        const path = url.slice(base.length)
+        if (/^(projects|certificates)\/[\w.-]+$/.test(path)) {
+          const { error } = await supabase.storage.from(STORAGE_BUCKET).remove([path])
+          if (error) throw error
         }
       } catch (error) {
         console.error('Error deleting file from storage:', error)
